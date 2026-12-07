@@ -86,8 +86,10 @@ jobs:
             echo "No APK produced" >&2
             exit 1
           fi
-          echo "path=$APK" >> "$GITHUB_OUTPUT"
-          echo "Built $APK"
+          # Ship a clean, user-facing installer name
+          cp "$APK" PocketLedger.apk
+          echo "path=PocketLedger.apk" >> "$GITHUB_OUTPUT"
+          echo "Built $APK -> PocketLedger.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

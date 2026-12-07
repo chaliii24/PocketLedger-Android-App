@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -70,6 +71,14 @@ object BudgetAlerts {
         val level = if (percent >= 100) LEVEL_OVER else LEVEL_WARN
         if (level <= previous) return
         prefs.edit().putInt(key, level).apply()
+
+        // In-app toast so the user sees the warning even when notifications
+        // are disabled or the app is in the foreground.
+        val toastText = if (level == LEVEL_OVER)
+            "Over budget: $categoryName — ${money.format(spent)} of ${money.format(limit)}"
+        else
+            "Budget warning: $categoryName — $percent% of ${money.format(limit)} used"
+        Toast.makeText(context, toastText, Toast.LENGTH_LONG).show()
 
         if (!canNotify(context)) return
 

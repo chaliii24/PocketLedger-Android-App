@@ -238,6 +238,33 @@ class SettingsFragment : Fragment() {
             setTextColor(ContextCompat.getColor(ctx, R.color.gray))
         }
 
+        val iconLabel = android.widget.TextView(ctx).apply {
+            text = "Icon"
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(ctx, R.color.gray))
+        }
+        val iconSpinner = android.widget.Spinner(ctx).apply {
+            adapter = android.widget.ArrayAdapter(
+                ctx,
+                android.R.layout.simple_spinner_item,
+                iconLabels
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    selectedIcon = iconNames[position]
+                }
+
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            }
+        }
+
         val box = android.widget.LinearLayout(ctx).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             val h = (24 * density).toInt()
@@ -251,14 +278,19 @@ class SettingsFragment : Fragment() {
                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * density).toInt() })
             addView(typeGroup)
+            addView(iconLabel, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (14 * density).toInt() })
+            addView(iconSpinner, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (4 * density).toInt() })
         }
 
         MaterialAlertDialogBuilder(ctx)
             .setTitle("New category")
             .setView(box)
-            .setSingleChoiceItems(iconLabels.toTypedArray(), 0) { _, which ->
-                selectedIcon = iconNames[which]
-            }
             .setPositiveButton("Create") { _, _ ->
                 val name = nameInput.text?.toString()?.trim().orEmpty()
                 if (name.isEmpty()) {

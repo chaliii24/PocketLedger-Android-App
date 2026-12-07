@@ -19,6 +19,7 @@ import com.pocketledger.app.data.TYPE_EXPENSE
 import com.pocketledger.app.data.TYPE_INCOME
 import com.pocketledger.app.databinding.FragmentHomeBinding
 import com.pocketledger.app.ui.transaction.AddEditTransactionActivity
+import com.pocketledger.app.ui.transaction.AllTransactionsActivity
 import com.pocketledger.app.util.DateUtils
 import com.pocketledger.app.util.FormatUtils
 import com.pocketledger.app.util.Prefs
@@ -79,9 +80,14 @@ class HomeFragment : Fragment() {
                 )?.selectedItemId = com.pocketledger.app.R.id.nav_budgets
         }
 
+        binding.seeAllTransactions.setOnClickListener {
+            startActivity(Intent(requireContext(), AllTransactionsActivity::class.java))
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.state.collectLatest { state ->
                 binding.balanceText.text = FormatUtils.peso(state.balance)
+                binding.netCashFlowText.text = "Net cash flow: " + FormatUtils.peso(state.netCashFlow)
                 binding.incomeText.text = FormatUtils.peso(state.monthIncome)
                 binding.expenseText.text = FormatUtils.peso(state.monthExpense)
 
@@ -99,9 +105,11 @@ class HomeFragment : Fragment() {
                 binding.noBudgets.visibility =
                     if (state.budgets.isEmpty()) View.VISIBLE else View.GONE
 
-                transactionAdapter.submitList(state.recent)
+                transactionAdapter.submitList(state.recent.take(5))
                 binding.noTransactions.visibility =
                     if (state.recent.isEmpty()) View.VISIBLE else View.GONE
+                binding.seeAllTransactions.visibility =
+                    if (state.recent.size > 5) View.VISIBLE else View.GONE
             }
         }
     }

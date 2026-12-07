@@ -63,15 +63,6 @@
                     android:fontFamily="@font/manrope_bold" />
             </LinearLayout>
 
-            <ImageView
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:background="@drawable/bg_circle"
-                android:backgroundTint="@color/surface"
-                android:padding="10dp"
-                android:src="@drawable/ic_lock"
-                android:tint="@color/ivy"
-                android:contentDescription="Lock" />
         </LinearLayout>
 
         <!-- Balance card -->
@@ -101,6 +92,16 @@
                 android:textSize="38sp"
                 android:fontFamily="@font/manrope_extrabold"
                 android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/netCashFlowText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Net cash flow: ₱0.00"
+                android:textColor="#E6FFFFFF"
+                android:textSize="13sp"
+                android:fontFamily="@font/manrope_semibold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -252,6 +253,16 @@
                 android:textSize="16sp"
                 android:textColor="@color/black"
                 android:fontFamily="@font/manrope_bold" />
+
+            <TextView
+                android:id="@+id/seeAllTransactions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="See all"
+                android:textColor="@color/ivy"
+                android:textSize="13sp"
+                android:fontFamily="@font/manrope_semibold"
+                android:padding="4dp" />
         </LinearLayout>
 
         <TextView

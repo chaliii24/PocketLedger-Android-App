@@ -11,8 +11,8 @@ android {
         applicationId "com.pocketledger.app"
         minSdk 26
         targetSdk 34
-        versionCode 3
-        versionName "1.0.2"
+        versionCode 4
+        versionName "1.0.3"
 
         // GitHub repo used by the in-app updater (releases/latest endpoint)
         buildConfigField "String", "GITHUB_OWNER", '"chaliii24"'

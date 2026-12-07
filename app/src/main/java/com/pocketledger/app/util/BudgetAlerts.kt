@@ -74,22 +74,28 @@ object BudgetAlerts {
 
         // In-app toast so the user sees the warning even when notifications
         // are disabled or the app is in the foreground.
-        val toastText = if (level == LEVEL_OVER)
-            "Over budget: $categoryName — ${money.format(spent)} of ${money.format(limit)}"
-        else
+        val toastText = if (level == LEVEL_OVER) {
+            if (spent > limit)
+                "Over budget: $categoryName — ${money.format(spent)} of ${money.format(limit)}"
+            else
+                "Budget limit reached: $categoryName — ${money.format(spent)} of ${money.format(limit)}"
+        } else
             "Budget warning: $categoryName — $percent% of ${money.format(limit)} used"
         Toast.makeText(context, toastText, Toast.LENGTH_LONG).show()
 
         if (!canNotify(context)) return
 
-        val title = if (level == LEVEL_OVER)
-            "Over budget: $categoryName"
-        else
+        val title = if (level == LEVEL_OVER) {
+            if (spent > limit) "Over budget: $categoryName" else "Budget limit reached: $categoryName"
+        } else
             "Budget warning: $categoryName"
 
-        val text = if (level == LEVEL_OVER)
-            "You've spent ${money.format(spent)} of ${money.format(limit)} ($percent%)"
-        else
+        val text = if (level == LEVEL_OVER) {
+            if (spent > limit)
+                "You've spent ${money.format(spent)} of ${money.format(limit)} ($percent%)"
+            else
+                "You've reached your ${money.format(limit)} cap — ${money.format(spent)} spent"
+        } else
             "$percent% of your ${money.format(limit)} cap is used — ${money.format(spent)} spent"
 
         val notification = NotificationCompat.Builder(

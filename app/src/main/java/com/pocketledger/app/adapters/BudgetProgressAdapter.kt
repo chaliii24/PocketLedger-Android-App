@@ -74,8 +74,12 @@ class BudgetProgressAdapter(
             status.text = buildString {
                 append(item.percent)
                 append("%")
-                if (item.state == 2) append(" • OVER")
-                else if (item.state == 1) append(" • Warning")
+                if (item.state == 2) {
+                    if (item.spent > item.budget.monthly_limit)
+                        append(" • OVER")
+                    else
+                        append(" • LIMIT REACHED")
+                } else if (item.state == 1) append(" • Warning")
             }
             status.setTextColor(color)
 

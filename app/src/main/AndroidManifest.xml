@@ -41,6 +41,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".ui.transaction.AllTransactionsActivity"
+            android:exported="false" />
+
         <!-- Hands downloaded update APKs to the system package installer -->
         <provider
             android:name="androidx.core.content.FileProvider"

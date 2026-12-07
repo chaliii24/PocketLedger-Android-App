@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ivy Wallet design system -->
+    <color name="ivy">#6B4DFF</color>
+    <color name="ivy_dark">#5638E6</color>
+    <color name="ivy_light">#8B6BFF</color>
+    <color name="ivy_container">#E9E3FF</color>
+    <color name="ivy_on_container">#3A2A99</color>
+
+    <color name="white">#FFFFFF</color>
+    <color name="off_white">#FAFAFA</color>
+    <color name="black">#111114</color>
+    <color name="gray">#939199</color>
+    <color name="black_87">#DE111114</color>
+    <color name="black_60">#99111114</color>
+    <color name="medium_white">#EFEEF0</color>
+    <color name="background">#F7F6F9</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#F1EFF5</color>
+    <color name="outline">#E5E3EA</color>
+
+    <color name="green">#14CC9E</color>
+    <color name="orange">#FFC44D</color>
+    <color name="red">#FF4D6B</color>
+
+    <!-- Aliases kept for existing code -->
+    <color name="primary">@color/ivy</color>
+    <color name="on_primary">@color/white</color>
+    <color name="primary_container">@color/ivy_container</color>
+    <color name="on_primary_container">@color/ivy_on_container</color>
+    <color name="secondary">@color/orange</color>
+    <color name="income">@color/green</color>
+    <color name="expense">@color/red</color>
+
+    <color name="budget_ok">@color/green</color>
+    <color name="budget_warn">@color/orange</color>
+    <color name="budget_over">@color/red</color>
+
+    <color name="card_dark">@color/ivy</color>
+    <color name="icon_bg_green">#E6F9F4</color>
+    <color name="icon_bg_red">#FFE9ED</color>
+    <color name="icon_bg_purple">#EFEBFF</color>
+    <color name="icon_bg_yellow">#FFF6E0</color>
+
+    <!-- Chart palette -->
+    <color name="chart_1">#6B4DFF</color>
+    <color name="chart_2">#14CC9E</color>
+    <color name="chart_3">#FFC44D</color>
+    <color name="chart_4">#FF4D6B</color>
+    <color name="chart_5">#4FA3FF</color>
+    <color name="chart_6">#FF8A65</color>
+    <color name="chart_7">#939199</color>
+    <color name="chart_7b">#9C6BFF</color>
+
+    <!-- Launcher icon background (matches the artwork) -->
+    <color name="launcher_bg">#5B2AE8</color>
+
+    <!-- Splash gradient -->
+    <color name="splash_start">#6B4DFF</color>
+    <color name="splash_end">#8B6BFF</color>
+</resources>

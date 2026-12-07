@@ -1,0 +1,108 @@
+package com.pocketledger.app.ui.analytics
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.pocketledger.app.data.AppDatabase
+import com.pocketledger.app.data.CategoryTotal
+import com.pocketledger.app.data.DayTotal
+import com.pocketledger.app.data.MonthTotal
+import com.pocketledger.app.util.DateUtils
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+data class WeekTotal(
+    /** Short label for the week start, e.g. "Nov 24". */
+    val label: String,
+    val total: Double
+)
+
+data class AnalyticsUiState(
+    val monthKey: String = DateUtils.currentMonthKey(),
+    val categoryTotals: List<CategoryTotal> = emptyList(),
+    val monthlyTotals: List<MonthTotal> = emptyList(),
+    val weeklyTotals: List<WeekTotal> = emptyList(),
+    val totalExpense: Double = 0.0
+)
+
+class AnalyticsViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val db = AppDatabase.getInstance(app)
+    private val monthKey = DateUtils.currentMonthKey()
+    private val startIso = DateUtils.monthStartIso(monthKey)
+    private val endIso = DateUtils.monthEndIso(monthKey)
+
+    /** Six months of expense history, oldest first (for the bar chart). */
+    private val historyStartIso =
+        DateUtils.monthStartIso(DateUtils.lastNMonthKeys(6).first())
+
+    /** The eight calendar weeks shown in the weekly bar chart (oldest first). */
+    private val weekStarts: List<Long> = lastWeekStarts(WEEKS_SHOWN)
+    private val weeklyStartIso = DateUtils.toIso(Date(weekStarts.first()))
+
+    val state: StateFlow<AnalyticsUiState> = combine(
+        db.transactionDao().getExpenseTotalsByCategory(startIso, endIso),
+        db.transactionDao().getMonthlyExpenseTotals(historyStartIso),
+        db.transactionDao().getDailyExpenseTotals(weeklyStartIso)
+    ) { byCategory, byMonth, byDay ->
+        AnalyticsUiState(
+            monthKey = monthKey,
+            categoryTotals = byCategory,
+            monthlyTotals = byMonth,
+            weeklyTotals = bucketByWeek(byDay),
+            totalExpense = byCategory.sumOf { it.total }
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AnalyticsUiState())
+
+    /** Monday 00:00 of the week containing [millis]. */
+    private fun startOfWeek(millis: Long): Long {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = millis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val dow = cal.get(Calendar.DAY_OF_WEEK)
+        val daysBack = if (dow == Calendar.SUNDAY) 6 else dow - Calendar.MONDAY
+        cal.add(Calendar.DAY_OF_MONTH, -daysBack)
+        return cal.timeInMillis
+    }
+
+    private fun lastWeekStarts(count: Int): List<Long> {
+        val currentWeek = startOfWeek(System.currentTimeMillis())
+        return (count - 1 downTo 0).map { weeksAgo ->
+            Calendar.getInstance().apply {
+                timeInMillis = currentWeek
+                add(Calendar.DAY_OF_MONTH, -7 * weeksAgo)
+            }.timeInMillis
+        }
+    }
+
+    private fun bucketByWeek(days: List<DayTotal>): List<WeekTotal> {
+        if (days.isEmpty()) return emptyList()
+        val totals = HashMap<Long, Double>()
+        days.forEach { day ->
+            val date = DateUtils.parseIso("${day.day}T00:00:00") ?: return@forEach
+            val week = startOfWeek(date.time)
+            totals[week] = (totals[week] ?: 0.0) + day.total
+        }
+        val labelFormat = SimpleDateFormat("MMM d", Locale.getDefault())
+        return weekStarts.map { start ->
+            WeekTotal(
+                label = labelFormat.format(Date(start)),
+                total = totals[start] ?: 0.0
+            )
+        }
+    }
+
+    companion object {
+        const val WEEKS_SHOWN = 8
+    }
+}

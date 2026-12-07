@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PocketLedger</string>
+    <string name="notification_channel_budget">Budget alerts</string>
+    <string name="notification_channel_budget_desc">Warnings when a monthly category budget reaches 75% or is exceeded</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Downloaded update APKs live in context.cacheDir/updates/ -->
+    <cache-path
+        name="apk_updates"
+        path="updates/" />
+</paths>

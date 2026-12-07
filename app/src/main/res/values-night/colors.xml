@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Dark theme palette. Only the semantic colours are overridden; brand accents
+      (ivy, chart colours, income/expense) stay the same so the app keeps its look.
+      `white` is intentionally NOT overridden: it is used for text/icons on the
+      purple gradient and on the coloured chart slices.
+    -->
+    <color name="background">#121216</color>
+    <color name="surface">#1B1B21</color>
+    <color name="surface_variant">#26262D</color>
+    <color name="medium_white">#26262D</color>
+    <color name="off_white">#16161A</color>
+
+    <color name="black">#E9E7EE</color>
+    <color name="black_87">#DEE9E7EE</color>
+    <color name="black_60">#99E9E7EE</color>
+    <color name="gray">#9A97A3</color>
+    <color name="outline">#34343C</color>
+
+    <color name="ivy_container">#2C2456</color>
+    <color name="ivy_on_container">#CFC4FF</color>
+
+    <color name="icon_bg_green">#17352E</color>
+    <color name="icon_bg_red">#3A2029</color>
+    <color name="icon_bg_purple">#2A2450</color>
+    <color name="icon_bg_yellow">#3A2F16</color>
+</resources>

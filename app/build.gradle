@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+    id 'com.google.devtools.ksp'
+}
+
+android {
+    namespace 'com.pocketledger.app'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId "com.pocketledger.app"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+
+        // GitHub repo used by the in-app updater (releases/latest endpoint)
+        buildConfigField "String", "GITHUB_OWNER", '"chaliii24"'
+        buildConfigField "String", "GITHUB_REPO", '"PocketLedger-Android-App"'
+    }
+
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv("POCKETLEDGER_KEYSTORE")
+            if (keystorePath != null) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("POCKETLEDGER_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("POCKETLEDGER_KEY_ALIAS")
+                keyPassword System.getenv("POCKETLEDGER_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Signed only when CI provides a keystore (keeps every release
+            // build signed with the same key so upgrades install in place).
+            if (System.getenv("POCKETLEDGER_KEYSTORE") != null) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.19.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.fragment:fragment-ktx:1.9.1'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.11.1'
+    implementation 'androidx.biometric:biometric:1.4.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+
+    // Local SQLite storage
+    implementation 'androidx.room:room-runtime:2.8.5'
+    implementation 'androidx.room:room-ktx:2.8.5'
+    ksp 'androidx.room:room-compiler:2.8.5'
+
+    // Charts
+    implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
+}

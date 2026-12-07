@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.PocketLedger" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Brand -->
+        <item name="colorPrimary">@color/ivy</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/ivy_container</item>
+        <item name="colorOnPrimaryContainer">@color/ivy_on_container</item>
+        <item name="colorSecondary">@color/orange</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorSecondaryContainer">@color/ivy_container</item>
+        <item name="colorOnSecondaryContainer">@color/ivy</item>
+
+        <!-- Surfaces -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/black</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/gray</item>
+        <item name="colorSurfaceContainer">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
+        <item name="colorSurfaceContainerHighest">@color/medium_white</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/outline</item>
+
+        <!-- System bars -->
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+
+        <!-- Typography -->
+        <item name="fontFamily">@font/manrope_regular</item>
+        <item name="android:fontFamily">@font/manrope_regular</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.PocketLedger.Headline</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.PocketLedger.Headline</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.PocketLedger.Headline</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.PocketLedger.Title</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.PocketLedger.Title</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.PocketLedger.Title</item>
+
+        <!-- Components -->
+        <item name="materialButtonStyle">@style/Widget.PocketLedger.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.PocketLedger.Card</item>
+        <item name="textInputStyle">@style/Widget.PocketLedger.TextInput</item>
+        <item name="tabStyle">@style/Widget.PocketLedger.Tab</item>
+        <item name="bottomNavigationStyle">@style/Widget.PocketLedger.BottomNav</item>
+    </style>
+
+    <style name="Theme.PocketLedger.Splash">
+        <item name="android:windowBackground">@drawable/bg_splash</item>
+        <item name="android:statusBarColor">@color/ivy</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- ===== Typography ===== -->
+    <style name="TextAppearance.PocketLedger.Headline" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">@font/manrope_bold</item>
+        <item name="fontFamily">@font/manrope_bold</item>
+        <item name="android:textColor">@color/black</item>
+    </style>
+
+    <style name="TextAppearance.PocketLedger.Title" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="fontFamily">@font/manrope_semibold</item>
+        <item name="android:textColor">@color/black</item>
+    </style>
+
+    <!-- ===== Buttons ===== -->
+    <style name="Widget.PocketLedger.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">28dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="backgroundTint">@color/ivy</item>
+    </style>
+
+    <style name="Widget.PocketLedger.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">28dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="strokeColor">@color/ivy</item>
+        <item name="android:textColor">@color/ivy</item>
+    </style>
+
+    <style name="Widget.PocketLedger.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">28dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="backgroundTint">@color/ivy_container</item>
+        <item name="android:textColor">@color/ivy</item>
+    </style>
+
+    <style name="Widget.PocketLedger.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="cornerRadius">28dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:textColor">@color/ivy</item>
+    </style>
+
+    <!-- ===== Cards ===== -->
+    <style name="Widget.PocketLedger.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardElevation">0dp</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="cardBackgroundColor">@color/surface</item>
+        <item name="strokeColor">@color/outline</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- ===== Text input ===== -->
+    <style name="Widget.PocketLedger.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+        <item name="boxStrokeColor">@color/ivy</item>
+        <item name="hintTextColor">@color/gray</item>
+    </style>
+
+    <!-- ===== Tabs ===== -->
+    <style name="Widget.PocketLedger.Tab" parent="Widget.Material3.TabLayout">
+        <item name="tabIndicatorColor">@color/ivy</item>
+        <item name="tabSelectedTextColor">@color/ivy</item>
+        <item name="tabTextColor">@color/gray</item>
+        <item name="tabIndicatorFullWidth">false</item>
+        <item name="tabRippleColor">@color/ivy_container</item>
+    </style>
+
+    <!-- ===== Bottom navigation ===== -->
+    <style name="Widget.PocketLedger.BottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/surface</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.PocketLedger.NavIndicator</item>
+        <item name="itemIconTint">@color/nav_item</item>
+        <item name="itemTextColor">@color/nav_item</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.PocketLedger.NavActive</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.PocketLedger.NavInactive</item>
+    </style>
+
+    <style name="Widget.PocketLedger.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/ivy_container</item>
+    </style>
+
+    <style name="TextAppearance.PocketLedger.NavActive" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+    </style>
+
+    <style name="TextAppearance.PocketLedger.NavInactive" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/manrope_regular</item>
+    </style>
+
+    <!-- ===== Amount keypad ===== -->
+    <style name="KeypadButton" parent="Widget.Material3.Button">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">3dp</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:textColor">@color/black</item>
+        <item name="backgroundTint">@color/surface</item>
+        <item name="cornerRadius">18dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
+        <item name="elevation">0dp</item>
+        <item name="rippleColor">@color/ivy_container</item>
+    </style>
+
+    <style name="Widget.PocketLedger.SectionLabel" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/gray</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:letterSpacing">0.06</item>
+    </style>
+
+</resources>

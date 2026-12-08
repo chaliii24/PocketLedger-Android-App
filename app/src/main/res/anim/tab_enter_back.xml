@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Switching to a tab on the LEFT: mirror of tab_enter_forward, so going back
+  feels like moving backwards through the tabs.
+-->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/fast_out_slow_in"
+    android:shareInterpolator="true">
+
+    <translate
+        android:duration="250"
+        android:fromXDelta="-30%p"
+        android:toXDelta="0" />
+
+    <alpha
+        android:duration="250"
+        android:fromAlpha="0"
+        android:toAlpha="1" />
+</set>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Outgoing screen when switching to a tab on the LEFT: drifts right and fades
+  out underneath the incoming screen.
+-->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/fast_out_slow_in"
+    android:shareInterpolator="true">
+
+    <translate
+        android:duration="250"
+        android:fromXDelta="0"
+        android:toXDelta="30%p" />
+
+    <alpha
+        android:duration="250"
+        android:fromAlpha="1"
+        android:toAlpha="0" />
+</set>

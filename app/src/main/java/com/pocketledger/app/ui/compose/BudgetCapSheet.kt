@@ -96,14 +96,20 @@ fun EditMonthlyCapSheet(
     val maxCap = BudgetRules.maxCapFor(monthlyIncome, totalCapsThisMonth, target.limit)
     val exceedsBalance = capValue > 0.0 && capValue > maxCap
     val incomeText = FormatUtils.peso(monthlyIncome.coerceAtLeast(0.0))
-    val blockReason = when {
-        !exceedsBalance -> null
-        capValue > monthlyIncome ->
-            "Income for this month is $incomeText. Set a cap within that amount."
-        else ->
-            "Your budgets already total ${FormatUtils.peso(otherCaps)} of this " +
-                "month's $incomeText income, so this category can be at most " +
-                "${FormatUtils.peso(maxCap)}."
+    // Every cap the month already holds, this category's saved one included, so
+    // the message states where the budgets stand before the edit; the total the
+    // edit would produce counts the other categories plus the typed amount,
+    // because the typed amount replaces this category's saved cap rather than
+    // stacking on top of it.
+    val currentTotalAllCategories = totalCapsThisMonth.coerceAtLeast(0.0)
+    val newCombinedTotal = otherCaps + capValue
+    val blockReason = if (!exceedsBalance) {
+        null
+    } else {
+        "Your current budgets already total ${FormatUtils.peso(currentTotalAllCategories)} " +
+            "of your $incomeText monthly income. Setting ${target.name} to " +
+            "${FormatUtils.peso(capValue)} brings the total to " +
+            "${FormatUtils.peso(newCombinedTotal)} (max ${FormatUtils.peso(maxCap)})."
     }
     val livePercent = if (capValue > 0.0) ((target.spent / capValue) * 100.0).toFloat() else 0f
     val tone = thresholdTone(livePercent)
@@ -312,7 +318,7 @@ fun EditMonthlyCapSheet(
                             text = blockReason,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
-                            maxLines = 3
+                            maxLines = 6
                         )
                     }
                 }

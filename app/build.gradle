@@ -12,8 +12,8 @@ android {
         applicationId "com.pocketledger.app"
         minSdk 26
         targetSdk 34
-        versionCode 5
-        versionName "1.0.4"
+        versionCode 6
+        versionName "1.0.5"
 
         // GitHub repo used by the in-app updater (releases/latest endpoint)
         buildConfigField "String", "GITHUB_OWNER", '"chaliii24"'
@@ -22,13 +22,23 @@ android {
 
     signingConfigs {
         release {
-            def keystorePath = System.getenv("POCKETLEDGER_KEYSTORE")
-            if (keystorePath != null) {
-                storeFile file(keystorePath)
-                storePassword System.getenv("POCKETLEDGER_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("POCKETLEDGER_KEY_ALIAS")
-                keyPassword System.getenv("POCKETLEDGER_KEY_PASSWORD")
-            }
+            // The signing key MUST be identical across releases: Android will
+            // not install an APK over an existing install when the signatures
+            // differ (INSTALL_FAILED_UPDATE_INCOMPATIBLE), which is exactly what
+            // the in-app updater reports as "won't install".
+            //
+            // CI can override it with the POCKETLEDGER_KEYSTORE* env vars; when
+            // they are absent we fall back to the shared keystore committed at
+            // config/pocketledger.keystore, so every build (CI and local) is
+            // signed with the same key. See config/README.md.
+            def keystorePath = System.getenv("POCKETLEDGER_KEYSTORE") ?:
+                "${rootDir}/config/pocketledger.keystore"
+            storeFile file(keystorePath)
+            storePassword System.getenv("POCKETLEDGER_KEYSTORE_PASSWORD") ?:
+                "pocketledger-release"
+            keyAlias System.getenv("POCKETLEDGER_KEY_ALIAS") ?: "pocketledger"
+            keyPassword System.getenv("POCKETLEDGER_KEY_PASSWORD") ?:
+                "pocketledger-release"
         }
     }
 
@@ -36,11 +46,9 @@ android {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Signed only when CI provides a keystore (keeps every release
-            // build signed with the same key so upgrades install in place).
-            if (System.getenv("POCKETLEDGER_KEYSTORE") != null) {
-                signingConfig signingConfigs.release
-            }
+            // Always signed — an unsigned release APK can never be installed,
+            // and a differently-signed one can never be installed as an update.
+            signingConfig signingConfigs.release
         }
     }
 

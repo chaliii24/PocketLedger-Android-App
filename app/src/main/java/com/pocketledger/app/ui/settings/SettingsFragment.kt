@@ -2,6 +2,7 @@ package com.pocketledger.app.ui.settings
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -25,6 +26,8 @@ import com.pocketledger.app.data.TYPE_EXPENSE
 import com.pocketledger.app.data.TYPE_INCOME
 import com.pocketledger.app.data.TransactionWithCategory
 import com.pocketledger.app.ui.theme.PocketLedgerTheme
+import com.pocketledger.app.util.AppUpdateConfig
+import com.pocketledger.app.util.AppUpdateInfo
 import com.pocketledger.app.util.AppUpdater
 import com.pocketledger.app.util.BackupManager
 import com.pocketledger.app.util.DateUtils
@@ -329,6 +332,7 @@ class SettingsFragment : Fragment() {
                 val apk = AppUpdater.download(
                     context = context,
                     apkUrl = available.info.apkUrl,
+                    expectedSha256 = available.info.sha256,
                     onProgress = { fraction ->
                         updateState = available.copy(
                             downloading = true,
@@ -339,6 +343,14 @@ class SettingsFragment : Fragment() {
                 )
                 updateState = available.copy(downloading = false, progress = 1f)
                 AppUpdater.install(context, apk)
+            } catch (e: AppUpdater.SignatureMismatchException) {
+                // Android can never install this build over the current one;
+                // walk the user through backup → reinstall → restore instead.
+                updateState = available.copy(
+                    downloading = false,
+                    error = e.message ?: "Signature mismatch"
+                )
+                showReinstallDialog(available.info)
             } catch (e: AppUpdater.UpdateException) {
                 updateState = available.copy(
                     downloading = false,
@@ -351,6 +363,37 @@ class SettingsFragment : Fragment() {
                 )
             }
         }
+    }
+
+    /** Explains the one-time backup → reinstall → restore flow when signatures differ. */
+    private fun showReinstallDialog(info: AppUpdateInfo) {
+        if (!isAdded) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("One-time reinstall needed")
+            .setMessage(
+                "The new version is signed with a different key than the copy of " +
+                    "PocketLedger on this device, so Android will not install it as an " +
+                    "update. This only happens when the signing key changes — it will " +
+                    "not happen again.\n\n" +
+                    "1. Back up your data (button below).\n" +
+                    "2. Uninstall PocketLedger.\n" +
+                    "3. Install the new version from the release page, then restore " +
+                    "your backup.\n\n" +
+                    "From then on, every update installs from inside the app."
+            )
+            .setPositiveButton("Back up data") { _, _ -> backup() }
+            .setNeutralButton("Open release page") { _, _ -> openReleasePage(info) }
+            .setNegativeButton("Later", null)
+            .show()
+    }
+
+    private fun openReleasePage(info: AppUpdateInfo) {
+        val url = "https://github.com/${AppUpdateConfig.GITHUB_OWNER}/" +
+            "${AppUpdateConfig.GITHUB_REPO}/releases/tag/${info.tag}"
+        val launched = runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+        if (launched.isFailure) toast("Could not open $url")
     }
 
     // ---------- Data helpers ----------

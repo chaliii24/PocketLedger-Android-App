@@ -48,9 +48,12 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "Building PocketLedger v$VERSION"
 
-      # Release builds are only signed when a keystore secret is configured;
-      # using the SAME keystore for every release keeps APK upgrades in place.
-      - name: Decode release keystore
+      # Releases must all be signed with the SAME key, otherwise Android refuses
+      # to install an update over the previous release
+      # (INSTALL_FAILED_UPDATE_INCOMPATIBLE) and the in-app updater cannot work.
+      # A secret keystore wins when present; otherwise the shared keystore
+      # committed in this repository is used. Fails loudly when neither exists.
+      - name: Prepare release keystore
         id: keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -58,15 +61,16 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "path=$RUNNER_TEMP/release.keystore" >> "$GITHUB_OUTPUT"
-            echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "Release keystore decoded — building signed assembleRelease"
+            echo "Signing with the KEYSTORE_BASE64 secret"
+          elif [ -f config/pocketledger.keystore ]; then
+            echo "path=$GITHUB_WORKSPACE/config/pocketledger.keystore" >> "$GITHUB_OUTPUT"
+            echo "Signing with the shared config/pocketledger.keystore"
           else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "No KEYSTORE_BASE64 secret — building installable assembleDebug instead"
+            echo "No signing keystore available. Add the KEYSTORE_BASE64 secret or commit config/pocketledger.keystore" >&2
+            exit 1
           fi
 
       - name: Build signed release APK
-        if: steps.keystore.outputs.available == 'true'
         env:
           POCKETLEDGER_KEYSTORE: ${{ steps.keystore.outputs.path }}
           POCKETLEDGER_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -74,14 +78,10 @@ jobs:
           POCKETLEDGER_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Build debug APK (no signing secrets)
-        if: steps.keystore.outputs.available != 'true'
-        run: ./gradlew assembleDebug --no-daemon
-
       - name: Locate built APK
         id: apk
         run: |
-          APK=$(find app/build/outputs/apk -name '*.apk' ! -name '*sources*' | head -n1)
+          APK=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*sources*' | head -n1)
           if [ -z "$APK" ]; then
             echo "No APK produced" >&2
             exit 1
@@ -90,6 +90,16 @@ jobs:
           cp "$APK" PocketLedger.apk
           echo "path=PocketLedger.apk" >> "$GITHUB_OUTPUT"
           echo "Built $APK -> PocketLedger.apk"
+
+      # Refuses to publish an unsigned (or corrupt) APK: the app would install
+      # fresh but every subsequent in-app update would fail.
+      - name: Verify APK signature
+        run: |
+          if [ ! -d "$ANDROID_HOME/build-tools" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" > /dev/null
+          fi
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs PocketLedger.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

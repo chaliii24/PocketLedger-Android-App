@@ -14,6 +14,10 @@ captures/
 # Keystores — never commit signing keys
 *.jks
 *.keystore
+# …except the shared release keystore: every build MUST carry the same
+# signature or Android refuses to install updates over the previous release.
+# It is public by design (so is this repo); see config/README.md.
+!config/pocketledger.keystore
 
 # Misc
 .DS_Store

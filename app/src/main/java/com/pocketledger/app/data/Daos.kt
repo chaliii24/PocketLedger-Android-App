@@ -123,6 +123,13 @@ interface TransactionDao {
     )
     fun getSumBetween(type: String, startIso: String, endIso: String): Flow<Double>
 
+    /** One-shot twin of [getSumBetween], for save-time budget checks. */
+    @Query(
+        """SELECT COALESCE(SUM(amount), 0) FROM transactions
+           WHERE type = :type AND date >= :startIso AND date < :endIso"""
+    )
+    suspend fun getSumBetweenOnce(type: String, startIso: String, endIso: String): Double
+
     @Query(
         """SELECT COALESCE(SUM(amount), 0) FROM transactions
            WHERE type = 'EXPENSE' AND category_id = :categoryId

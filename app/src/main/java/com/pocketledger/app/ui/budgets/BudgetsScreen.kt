@@ -223,7 +223,7 @@ fun BudgetsScreen(
     editing?.let { target ->
         EditMonthlyCapSheet(
             target = target,
-            availableBalance = state.availableBalance,
+            monthlyIncome = state.monthIncome,
             totalCapsThisMonth = totalCap,
             onDismiss = { editing = null },
             onSave = { categoryId, monthKey, limit ->

@@ -37,8 +37,8 @@ class HomeFragment : Fragment() {
     /** Bento grid contents; Compose observes this as snapshot state. */
     private var bentoBudgets by mutableStateOf<List<BudgetCardModel>>(emptyList())
 
-    /** Wallet balance, used to block caps the user cannot fund. */
-    private var bentoBalance by mutableStateOf(0.0)
+    /** Income booked for the current month; the sheet's cap ceiling. */
+    private var bentoIncome by mutableStateOf(0.0)
 
     /** Sum of the month's caps, so the sheet can enforce the total as well. */
     private var bentoTotalCaps by mutableStateOf(0.0)
@@ -68,7 +68,7 @@ class HomeFragment : Fragment() {
             PocketLedgerTheme {
                 HomeBudgetsSection(
                     cards = bentoBudgets,
-                    availableBalance = bentoBalance,
+                    monthlyIncome = bentoIncome,
                     totalCaps = bentoTotalCaps,
                     onSaveCap = { categoryId, monthKey, limit ->
                         viewModel.saveBudget(categoryId, monthKey, limit)
@@ -99,7 +99,7 @@ class HomeFragment : Fragment() {
                 binding.incomeText.text = FormatUtils.peso(state.monthIncome)
                 binding.expenseText.text = FormatUtils.peso(state.monthExpense)
 
-                bentoBalance = state.balance
+                bentoIncome = state.monthIncome
                 bentoTotalCaps = state.totalCaps
                 bentoBudgets = state.budgets.take(5).mapNotNull { bp ->
                     val category = bp.category ?: return@mapNotNull null

@@ -7,6 +7,7 @@ import com.pocketledger.app.data.AppDatabase
 import com.pocketledger.app.data.Budget
 import com.pocketledger.app.data.Category
 import com.pocketledger.app.data.TYPE_EXPENSE
+import com.pocketledger.app.data.TYPE_INCOME
 import com.pocketledger.app.util.BudgetRules
 import com.pocketledger.app.util.DateUtils
 import com.pocketledger.app.util.FormatUtils
@@ -33,7 +34,9 @@ data class BudgetsUiState(
     val monthKey: String = DateUtils.currentMonthKey(),
     val rows: List<BudgetRow> = emptyList(),
     /** Total income minus expenses across all transactions. */
-    val availableBalance: Double = 0.0
+    val availableBalance: Double = 0.0,
+    /** Income booked for the selected month — the ceiling for its caps. */
+    val monthIncome: Double = 0.0
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,12 +53,14 @@ class BudgetsViewModel(app: Application) : AndroidViewModel(app) {
             db.categoryDao().getByType(TYPE_EXPENSE),
             db.budgetDao().getForMonth(month),
             db.transactionDao().getExpenseTotalsByCategory(start, end),
-            db.transactionDao().getBalance()
-        ) { categories, budgets, totals, balance ->
+            db.transactionDao().getBalance(),
+            db.transactionDao().getSumBetween(TYPE_INCOME, start, end)
+        ) { categories, budgets, totals, balance, income ->
             val spend = totals.associateBy({ it.category_id }, { it.total })
             BudgetsUiState(
                 monthKey = month,
                 availableBalance = balance,
+                monthIncome = income,
                 rows = categories.map { cat ->
                     BudgetRow(
                         category = cat,
@@ -73,12 +78,12 @@ class BudgetsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveBudget(categoryId: Long, monthKey: String, limit: Double, onDone: () -> Unit) {
         viewModelScope.launch {
-            // The cap sheet blocks over-balance caps already; this re-checks
+            // The cap sheet blocks over-income caps already; this re-checks
             // against fresh values so nothing stale can slip through.
             val maxCap = BudgetRules.maxCapFor(db, categoryId, monthKey)
             if (limit > maxCap) {
                 toast(
-                    "That cap is beyond your available balance — " +
+                    "That cap is beyond this month's income — " +
                         "the most you can set is ${FormatUtils.peso(maxCap)}."
                 )
             } else if (limit <= 0) {

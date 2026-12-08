@@ -37,7 +37,7 @@ data class HomeUiState(
 ) {
     val netCashFlow: Double get() = monthIncome - monthExpense
 
-    /** Every cap stored for this month — budgets may not sum past [balance]. */
+    /** Every cap stored for this month — budgets may not sum past [monthIncome]. */
     val totalCaps: Double get() = budgets.sumOf { it.budget.monthly_limit }
 }
 
@@ -93,13 +93,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Persists a monthly cap edited from the Home bento sheet (0 clears it). */
     fun saveBudget(categoryId: Long, monthKey: String, limit: Double) {
         viewModelScope.launch {
-            // The cap sheet blocks over-balance caps already; this re-checks
+            // The cap sheet blocks over-income caps already; this re-checks
             // against fresh values so nothing stale can slip through.
             val maxCap = BudgetRules.maxCapFor(db, categoryId, monthKey)
             if (limit > maxCap) {
                 android.widget.Toast.makeText(
                     getApplication<Application>(),
-                    "That cap is beyond your available balance — " +
+                    "That cap is beyond this month's income — " +
                         "the most you can set is ${FormatUtils.peso(maxCap)}.",
                     android.widget.Toast.LENGTH_LONG
                 ).show()

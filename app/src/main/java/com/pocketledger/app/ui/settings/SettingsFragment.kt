@@ -33,6 +33,7 @@ import com.pocketledger.app.util.BackupManager
 import com.pocketledger.app.util.DateUtils
 import com.pocketledger.app.util.Prefs
 import com.pocketledger.app.util.ReportExporter
+import com.pocketledger.app.util.ThemeTransition
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -168,11 +169,15 @@ class SettingsFragment : Fragment() {
         if (enabled == Prefs.isDarkMode(requireContext())) return
         Prefs.setDarkMode(requireContext(), enabled)
         darkMode = enabled
-        // Recreates the activity and re-applies the colour resources.
-        AppCompatDelegate.setDefaultNightMode(
-            if (enabled) AppCompatDelegate.MODE_NIGHT_YES
-            else AppCompatDelegate.MODE_NIGHT_NO
-        )
+        // Snapshots the screen, recreates the activity with the new night mode
+        // and cross-fades, so the theme blends instead of hard-cutting.
+        val activity = activity ?: return
+        ThemeTransition.crossfade(activity) {
+            AppCompatDelegate.setDefaultNightMode(
+                if (enabled) AppCompatDelegate.MODE_NIGHT_YES
+                else AppCompatDelegate.MODE_NIGHT_NO
+            )
+        }
     }
 
     // ---------- Categories ----------

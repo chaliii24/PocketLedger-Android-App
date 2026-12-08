@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.pocketledger.app.R
 import com.pocketledger.app.databinding.ActivityMainBinding
+import com.pocketledger.app.util.ThemeTransition
 import com.pocketledger.app.ui.analytics.AnalyticsFragment
 import com.pocketledger.app.ui.budgets.BudgetsFragment
 import com.pocketledger.app.ui.home.HomeFragment
@@ -29,6 +30,10 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Dissolve the snapshot left by a light/dark switch, if this recreation
+        // was caused by one (no-op otherwise).
+        ThemeTransition.attach(this)
 
         // Budget warning notifications need this on Android 13+.
         if (android.os.Build.VERSION.SDK_INT >= 33 &&

@@ -78,7 +78,7 @@ private val CAP_PRESETS = listOf(250 to "₱250", 500 to "₱500", 1000 to "₱1
 @Composable
 fun EditMonthlyCapSheet(
     target: BudgetCardModel,
-    availableBalance: Double,
+    monthlyIncome: Double,
     totalCapsThisMonth: Double = 0.0,
     onDismiss: () -> Unit,
     onSave: (categoryId: Long, monthKey: String, limit: Double) -> Unit
@@ -89,18 +89,20 @@ fun EditMonthlyCapSheet(
     }
     val capValue = capText.toDoubleOrNull() ?: 0.0
     // A cap is only fundable while this category and the other categories' caps
-    // together stay within the real balance; clearing the cap (0) is always allowed.
+    // together stay within the month's income — not the running balance, which
+    // would shrink every time an expense is logged. A month with no income yet
+    // leaves the cap unrestricted.
     val otherCaps = (totalCapsThisMonth - target.limit).coerceAtLeast(0.0)
-    val maxCap = BudgetRules.maxCapFor(availableBalance, totalCapsThisMonth, target.limit)
+    val maxCap = BudgetRules.maxCapFor(monthlyIncome, totalCapsThisMonth, target.limit)
     val exceedsBalance = capValue > 0.0 && capValue > maxCap
-    val balanceText = FormatUtils.peso(availableBalance.coerceAtLeast(0.0))
+    val incomeText = FormatUtils.peso(monthlyIncome.coerceAtLeast(0.0))
     val blockReason = when {
         !exceedsBalance -> null
-        capValue > availableBalance ->
-            "Available balance is $balanceText. Set a cap within that amount."
+        capValue > monthlyIncome ->
+            "Income for this month is $incomeText. Set a cap within that amount."
         else ->
-            "Your budgets already total ${FormatUtils.peso(otherCaps)} of a " +
-                "$balanceText balance, so this category can be at most " +
+            "Your budgets already total ${FormatUtils.peso(otherCaps)} of this " +
+                "month's $incomeText income, so this category can be at most " +
                 "${FormatUtils.peso(maxCap)}."
     }
     val livePercent = if (capValue > 0.0) ((target.spent / capValue) * 100.0).toFloat() else 0f
@@ -229,12 +231,13 @@ fun EditMonthlyCapSheet(
                     Spacer(Modifier.height(8.dp))
 
                     // The slider stops at the most this category can be given
-                    // without pushing the month's budgets past the balance.
+                    // without pushing the month's budgets past its income.
                     // Below ₱200 the stepper is meaningless, so it keeps its
                     // full range and the message below does the explaining —
                     // this also guarantees a non-zero width for the track.
                     val sliderTop = if (maxCap >= 200.0) {
-                        maxCap.toInt().coerceAtMost(10_000).toFloat()
+                        // maxCap is Double.MAX_VALUE for a month with no income.
+                        maxCap.coerceAtMost(10_000.0).toInt().toFloat()
                     } else {
                         10_000f
                     }

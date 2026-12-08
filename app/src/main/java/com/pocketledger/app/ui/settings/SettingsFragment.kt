@@ -53,6 +53,7 @@ class SettingsFragment : Fragment() {
     private var biometricAvailable by mutableStateOf(false)
     private var reportMonthLabel by mutableStateOf("")
     private var updateState by mutableStateOf<UpdateUiState>(UpdateUiState.Idle)
+    private var lastUpdateCheckAt by mutableStateOf(0L)
 
     // ---- Export targets ----
     private var pendingExport: PendingExport? = null
@@ -108,6 +109,7 @@ class SettingsFragment : Fragment() {
                 BiometricManager.Authenticators.DEVICE_CREDENTIAL
         ) == BiometricManager.BIOMETRIC_SUCCESS
         reportMonthLabel = DateUtils.formatMonthLabel(reportMonthKey)
+        lastUpdateCheckAt = Prefs.lastUpdateCheckAt(context)
 
         return ComposeView(context).apply {
             setContent {
@@ -123,6 +125,7 @@ class SettingsFragment : Fragment() {
                         biometricAvailable = biometricAvailable,
                         darkMode = darkMode,
                         updateState = updateState,
+                        lastCheckedAt = lastUpdateCheckAt,
                         reportMonthLabel = reportMonthLabel,
                         onEditName = ::saveUserName,
                         onToggleBiometric = ::applyBiometricEnabled,
@@ -301,10 +304,14 @@ class SettingsFragment : Fragment() {
     private fun checkForUpdates() {
         if (updateJob?.isActive == true) return
 
+        val context = requireContext()
         updateState = UpdateUiState.Checking
         updateJob = lifecycleScope.launch {
             updateState = try {
-                val info = AppUpdater.check()
+                val info = AppUpdater.check(context)
+                // The timestamp is written by the updater; surface it so the
+                // card can show when the last real check happened.
+                lastUpdateCheckAt = Prefs.lastUpdateCheckAt(context)
                 if (AppUpdater.isNewer(info.version)) {
                     UpdateUiState.Available(info)
                 } else {
@@ -393,8 +400,7 @@ class SettingsFragment : Fragment() {
     }
 
     private fun openReleasePage(info: AppUpdateInfo) {
-        val url = "https://github.com/${AppUpdateConfig.GITHUB_OWNER}/" +
-            "${AppUpdateConfig.GITHUB_REPO}/releases/tag/${info.tag}"
+        val url = AppUpdateConfig.releasePageUrl(info.tag)
         val launched = runCatching {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }

@@ -66,6 +66,7 @@ import com.pocketledger.app.ui.compose.categoryAccent
 import com.pocketledger.app.ui.compose.tabularNumbers
 import com.pocketledger.app.ui.theme.LedgerTheme
 import com.pocketledger.app.util.AppUpdateInfo
+import com.pocketledger.app.util.DateUtils
 import com.pocketledger.app.util.IconUtils
 
 /** In-app updater state rendered by the App Updates card. */
@@ -91,6 +92,8 @@ fun SettingsScreen(
     biometricAvailable: Boolean,
     darkMode: Boolean,
     updateState: UpdateUiState,
+    /** Epoch millis of the last successful update check, 0 when never checked. */
+    lastCheckedAt: Long,
     reportMonthLabel: String,
     onEditName: (String) -> Unit,
     onToggleBiometric: (Boolean) -> Unit,
@@ -157,6 +160,7 @@ fun SettingsScreen(
 
         AppUpdatesCard(
             updateState = updateState,
+            lastCheckedAt = lastCheckedAt,
             onCheck = onCheckUpdates,
             onOpenSheet = { showUpdateSheet = true }
         )
@@ -466,15 +470,29 @@ private fun ManageCategoriesCard(
 @Composable
 private fun AppUpdatesCard(
     updateState: UpdateUiState,
+    lastCheckedAt: Long,
     onCheck: () -> Unit,
     onOpenSheet: () -> Unit
 ) {
     val palette = LedgerTheme.palette
+    // "just now", "4m ago" … straight from the timestamp cached in Prefs.
+    val checkedLabel = if (lastCheckedAt > 0L) DateUtils.since(lastCheckedAt) else null
     val statusText = when (updateState) {
-        UpdateUiState.Idle -> "Check GitHub Releases for a newer build"
+        UpdateUiState.Idle -> if (checkedLabel == null) {
+            "Check GitHub Releases for a newer build"
+        } else {
+            "Last checked $checkedLabel • tap Check to look again"
+        }
+
         UpdateUiState.Checking -> "Checking for updates…"
-        is UpdateUiState.UpToDate -> "Up to date • v${updateState.version}"
-        is UpdateUiState.Available -> "New version available • ${updateState.info.tag}"
+        is UpdateUiState.UpToDate ->
+            "Up to date • v${updateState.version}" +
+                (checkedLabel?.let { " • checked $it" } ?: "")
+
+        is UpdateUiState.Available ->
+            "New version available • ${updateState.info.tag}" +
+                (checkedLabel?.let { " • checked $it" } ?: "")
+
         is UpdateUiState.Failed -> updateState.message
     }
     val statusColor = when (updateState) {

@@ -119,3 +119,29 @@ jobs:
           files: ${{ steps.apk.outputs.path }}
           generate_release_notes: true
           fail_on_unmatched_files: true
+
+      # The in-app updater must not call api.github.com (60 requests/hour
+      # unauthenticated), so it reads this manifest when the release has one and
+      # otherwise follows the redirect behind releases/latest to get the tag.
+      # Best effort on purpose: a manifest failure must never break the release,
+      # the app simply falls back to the redirect.
+      - name: Publish version.json manifest
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          VERSION="${{ steps.version.outputs.version }}"
+          SHA=$(sha256sum PocketLedger.apk | cut -d' ' -f1)
+          NOTES=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q '.body // ""')
+          jq -n \
+            --arg tag "$TAG" \
+            --arg version "$VERSION" \
+            --arg apk "PocketLedger.apk" \
+            --arg sha256 "$SHA" \
+            --arg notes "$NOTES" \
+            '{tag: $tag, version: $version, apk: $apk, sha256: $sha256, notes: $notes}' \
+            > version.json
+          gh release upload "$TAG" version.json --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Published version.json for $TAG"

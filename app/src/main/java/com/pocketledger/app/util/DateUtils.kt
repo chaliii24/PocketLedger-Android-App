@@ -105,4 +105,19 @@ object DateUtils {
         cal.add(Calendar.MONTH, delta)
         return monthKeyFormat.format(cal.time)
     }
+
+    /**
+     * Compact "how long ago" label for timestamps in the past —
+     * "just now", "4m ago", "3h ago", "2d ago". Used by the update checker's
+     * "last checked" line.
+     */
+    fun since(epochMillis: Long): String {
+        val minutes = (System.currentTimeMillis() - epochMillis) / 60_000L
+        return when {
+            minutes < 1 -> "just now"
+            minutes < 60 -> "${minutes}m ago"
+            minutes < 60 * 24 -> "${minutes / 60}h ago"
+            else -> "${minutes / (60 * 24)}d ago"
+        }
+    }
 }

@@ -9,7 +9,9 @@ import com.pocketledger.app.data.Category
 import com.pocketledger.app.data.TransactionWithCategory
 import com.pocketledger.app.data.TYPE_EXPENSE
 import com.pocketledger.app.data.TYPE_INCOME
+import com.pocketledger.app.util.BudgetRules
 import com.pocketledger.app.util.DateUtils
+import com.pocketledger.app.util.FormatUtils
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -34,6 +36,9 @@ data class HomeUiState(
     val recent: List<TransactionWithCategory> = emptyList()
 ) {
     val netCashFlow: Double get() = monthIncome - monthExpense
+
+    /** Every cap stored for this month — budgets may not sum past [balance]. */
+    val totalCaps: Double get() = budgets.sumOf { it.budget.monthly_limit }
 }
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -88,7 +93,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Persists a monthly cap edited from the Home bento sheet (0 clears it). */
     fun saveBudget(categoryId: Long, monthKey: String, limit: Double) {
         viewModelScope.launch {
-            if (limit <= 0.0) {
+            // The cap sheet blocks over-balance caps already; this re-checks
+            // against fresh values so nothing stale can slip through.
+            val maxCap = BudgetRules.maxCapFor(db, categoryId, monthKey)
+            if (limit > maxCap) {
+                android.widget.Toast.makeText(
+                    getApplication<Application>(),
+                    "That cap is beyond your available balance — " +
+                        "the most you can set is ${FormatUtils.peso(maxCap)}.",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            } else if (limit <= 0.0) {
                 db.budgetDao().delete(categoryId, monthKey)
             } else {
                 db.budgetDao().upsert(

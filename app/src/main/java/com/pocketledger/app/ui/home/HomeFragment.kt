@@ -40,6 +40,9 @@ class HomeFragment : Fragment() {
     /** Wallet balance, used to block caps the user cannot fund. */
     private var bentoBalance by mutableStateOf(0.0)
 
+    /** Sum of the month's caps, so the sheet can enforce the total as well. */
+    private var bentoTotalCaps by mutableStateOf(0.0)
+
     private val transactionAdapter = TransactionAdapter(
         onClick = { t -> openEdit(t.id) },
         onLongClick = { t -> openEdit(t.id) }
@@ -66,6 +69,7 @@ class HomeFragment : Fragment() {
                 HomeBudgetsSection(
                     cards = bentoBudgets,
                     availableBalance = bentoBalance,
+                    totalCaps = bentoTotalCaps,
                     onSaveCap = { categoryId, monthKey, limit ->
                         viewModel.saveBudget(categoryId, monthKey, limit)
                     }
@@ -96,6 +100,7 @@ class HomeFragment : Fragment() {
                 binding.expenseText.text = FormatUtils.peso(state.monthExpense)
 
                 bentoBalance = state.balance
+                bentoTotalCaps = state.totalCaps
                 bentoBudgets = state.budgets.take(5).mapNotNull { bp ->
                     val category = bp.category ?: return@mapNotNull null
                     BudgetCardModel(

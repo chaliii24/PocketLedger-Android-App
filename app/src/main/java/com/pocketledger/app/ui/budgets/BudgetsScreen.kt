@@ -73,7 +73,9 @@ fun BudgetsScreen(
     val capped = cards.filter { it.limit > 0.0 }
     val totalCap = capped.sumOf { it.limit }
     val totalSpent = capped.sumOf { it.spent }
-    val totalRemaining = totalCap - totalSpent
+    // What is actually left to spend, straight from the account balance —
+    // summing caps would promise money the user may not have.
+    val balance = state.availableBalance
     val utilization = if (totalCap > 0.0) (totalSpent / totalCap).toFloat() else 0f
 
     Column(
@@ -125,22 +127,30 @@ fun BudgetsScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = if (totalRemaining >= 0.0) {
-                            "${FormatUtils.peso(totalRemaining)} left"
+                        text = if (balance >= 0.0) {
+                            "${FormatUtils.peso(balance)} left"
                         } else {
-                            "${FormatUtils.peso(abs(totalRemaining))} over"
+                            "${FormatUtils.peso(abs(balance))} over"
                         },
                         style = MaterialTheme.typography.headlineSmall
                             .tabularNumbers()
                             .copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = if (balance >= 0.0) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            thresholdTone(100f).content
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Spent ${FormatUtils.peso(totalSpent)} of " +
-                            FormatUtils.peso(totalCap),
+                        text = if (totalCap > 0.0) {
+                            "Spent ${FormatUtils.peso(totalSpent)} of " +
+                                FormatUtils.peso(totalCap)
+                        } else {
+                            "No budgets set for this month"
+                        },
                         style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -214,6 +224,7 @@ fun BudgetsScreen(
         EditMonthlyCapSheet(
             target = target,
             availableBalance = state.availableBalance,
+            totalCapsThisMonth = totalCap,
             onDismiss = { editing = null },
             onSave = { categoryId, monthKey, limit ->
                 onSaveCap(categoryId, monthKey, limit)

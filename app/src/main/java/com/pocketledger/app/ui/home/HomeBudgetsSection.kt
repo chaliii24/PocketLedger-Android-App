@@ -44,6 +44,7 @@ import com.pocketledger.app.util.FormatUtils
 fun HomeBudgetsSection(
     cards: List<BudgetCardModel>,
     availableBalance: Double,
+    totalCaps: Double,
     onSaveCap: (categoryId: Long, monthKey: String, limit: Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -93,6 +94,7 @@ fun HomeBudgetsSection(
         EditMonthlyCapSheet(
             target = target,
             availableBalance = availableBalance,
+            totalCapsThisMonth = totalCaps,
             onDismiss = { editing = null },
             onSave = { categoryId, monthKey, limit ->
                 onSaveCap(categoryId, monthKey, limit)

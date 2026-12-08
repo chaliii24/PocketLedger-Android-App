@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pocketledger.app.util.BudgetRules
 import com.pocketledger.app.util.FormatUtils
 import kotlin.math.roundToInt
 
@@ -78,6 +79,7 @@ private val CAP_PRESETS = listOf(250 to "₱250", 500 to "₱500", 1000 to "₱1
 fun EditMonthlyCapSheet(
     target: BudgetCardModel,
     availableBalance: Double,
+    totalCapsThisMonth: Double = 0.0,
     onDismiss: () -> Unit,
     onSave: (categoryId: Long, monthKey: String, limit: Double) -> Unit
 ) {
@@ -86,8 +88,21 @@ fun EditMonthlyCapSheet(
         mutableStateOf(if (target.limit > 0.0) trimNumber(target.limit) else "")
     }
     val capValue = capText.toDoubleOrNull() ?: 0.0
-    // A cap above the current balance cannot be funded; clearing the cap (0) is always allowed.
-    val exceedsBalance = capValue > 0.0 && capValue > availableBalance
+    // A cap is only fundable while this category and the other categories' caps
+    // together stay within the real balance; clearing the cap (0) is always allowed.
+    val otherCaps = (totalCapsThisMonth - target.limit).coerceAtLeast(0.0)
+    val maxCap = BudgetRules.maxCapFor(availableBalance, totalCapsThisMonth, target.limit)
+    val exceedsBalance = capValue > 0.0 && capValue > maxCap
+    val balanceText = FormatUtils.peso(availableBalance.coerceAtLeast(0.0))
+    val blockReason = when {
+        !exceedsBalance -> null
+        capValue > availableBalance ->
+            "Available balance is $balanceText. Set a cap within that amount."
+        else ->
+            "Your budgets already total ${FormatUtils.peso(otherCaps)} of a " +
+                "$balanceText balance, so this category can be at most " +
+                "${FormatUtils.peso(maxCap)}."
+    }
     val livePercent = if (capValue > 0.0) ((target.spent / capValue) * 100.0).toFloat() else 0f
     val tone = thresholdTone(livePercent)
     val accent = categoryAccent(target.categoryId)
@@ -213,11 +228,24 @@ fun EditMonthlyCapSheet(
 
                     Spacer(Modifier.height(8.dp))
 
+                    // The slider stops at the most this category can be given
+                    // without pushing the month's budgets past the balance.
+                    // Below ₱200 the stepper is meaningless, so it keeps its
+                    // full range and the message below does the explaining —
+                    // this also guarantees a non-zero width for the track.
+                    val sliderTop = if (maxCap >= 200.0) {
+                        maxCap.toInt().coerceAtMost(10_000).toFloat()
+                    } else {
+                        10_000f
+                    }
+                    val sliderSteps =
+                        (((sliderTop - 100f) / 100f).toInt() - 1).coerceAtLeast(0)
+
                     Slider(
-                        value = capValue.coerceIn(100.0, 10000.0).toFloat(),
+                        value = capValue.coerceIn(100.0, sliderTop.toDouble()).toFloat(),
                         onValueChange = { capText = it.roundToInt().toString() },
-                        valueRange = 100f..10000f,
-                        steps = 98,
+                        valueRange = 100f..sliderTop,
+                        steps = sliderSteps,
                         colors = SliderDefaults.colors(
                             thumbColor = MaterialTheme.colorScheme.primary,
                             activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -235,6 +263,7 @@ fun EditMonthlyCapSheet(
                     ) {
                         CAP_PRESETS.forEach { (value, label) ->
                             val selected = capValue > 0.0 && capValue == value.toDouble()
+                            val overLimit = value > maxCap
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = if (selected) {
@@ -250,17 +279,19 @@ fun EditMonthlyCapSheet(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(50))
-                                    .clickable { capText = value.toString() }
+                                    .clickable(enabled = !overLimit) { capText = value.toString() }
                             ) {
                                 Text(
                                     text = label,
                                     textAlign = TextAlign.Center,
                                     style = MaterialTheme.typography.labelMedium
                                         .copy(fontWeight = FontWeight.SemiBold),
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = when {
+                                        selected -> MaterialTheme.colorScheme.onPrimaryContainer
+                                        overLimit ->
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                .copy(alpha = 0.35f)
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                                     },
                                     maxLines = 1,
                                     softWrap = false,
@@ -272,12 +303,10 @@ fun EditMonthlyCapSheet(
                         }
                     }
 
-                    if (exceedsBalance) {
+                    if (blockReason != null) {
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "Available balance is " +
-                                "${FormatUtils.peso(availableBalance.coerceAtLeast(0.0))}. " +
-                                "Set a cap within that amount.",
+                            text = blockReason,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             maxLines = 3

@@ -7,7 +7,9 @@ import com.pocketledger.app.data.AppDatabase
 import com.pocketledger.app.data.Budget
 import com.pocketledger.app.data.Category
 import com.pocketledger.app.data.TYPE_EXPENSE
+import com.pocketledger.app.util.BudgetRules
 import com.pocketledger.app.util.DateUtils
+import com.pocketledger.app.util.FormatUtils
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -71,7 +73,15 @@ class BudgetsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveBudget(categoryId: Long, monthKey: String, limit: Double, onDone: () -> Unit) {
         viewModelScope.launch {
-            if (limit <= 0) {
+            // The cap sheet blocks over-balance caps already; this re-checks
+            // against fresh values so nothing stale can slip through.
+            val maxCap = BudgetRules.maxCapFor(db, categoryId, monthKey)
+            if (limit > maxCap) {
+                toast(
+                    "That cap is beyond your available balance — " +
+                        "the most you can set is ${FormatUtils.peso(maxCap)}."
+                )
+            } else if (limit <= 0) {
                 db.budgetDao().delete(categoryId, monthKey)
             } else {
                 db.budgetDao().upsert(
@@ -91,5 +101,13 @@ class BudgetsViewModel(app: Application) : AndroidViewModel(app) {
             db.budgetDao().delete(categoryId, monthKey)
             onDone()
         }
+    }
+
+    private fun toast(message: String) {
+        android.widget.Toast.makeText(
+            getApplication<Application>(),
+            message,
+            android.widget.Toast.LENGTH_LONG
+        ).show()
     }
 }

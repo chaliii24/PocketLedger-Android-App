@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class BudgetProgress(
     val budget: Budget,
@@ -83,4 +84,21 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             recent = recent.take(15)
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
+
+    /** Persists a monthly cap edited from the Home bento sheet (0 clears it). */
+    fun saveBudget(categoryId: Long, monthKey: String, limit: Double) {
+        viewModelScope.launch {
+            if (limit <= 0.0) {
+                db.budgetDao().delete(categoryId, monthKey)
+            } else {
+                db.budgetDao().upsert(
+                    Budget(
+                        category_id = categoryId,
+                        monthly_limit = limit,
+                        month_year = monthKey
+                    )
+                )
+            }
+        }
+    }
 }

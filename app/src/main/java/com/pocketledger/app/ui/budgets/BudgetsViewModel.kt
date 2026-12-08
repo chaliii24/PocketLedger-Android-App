@@ -29,7 +29,9 @@ data class BudgetRow(
 
 data class BudgetsUiState(
     val monthKey: String = DateUtils.currentMonthKey(),
-    val rows: List<BudgetRow> = emptyList()
+    val rows: List<BudgetRow> = emptyList(),
+    /** Total income minus expenses across all transactions. */
+    val availableBalance: Double = 0.0
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,11 +47,13 @@ class BudgetsViewModel(app: Application) : AndroidViewModel(app) {
             // Budgets only track spending, so income categories are excluded.
             db.categoryDao().getByType(TYPE_EXPENSE),
             db.budgetDao().getForMonth(month),
-            db.transactionDao().getExpenseTotalsByCategory(start, end)
-        ) { categories, budgets, totals ->
+            db.transactionDao().getExpenseTotalsByCategory(start, end),
+            db.transactionDao().getBalance()
+        ) { categories, budgets, totals, balance ->
             val spend = totals.associateBy({ it.category_id }, { it.total })
             BudgetsUiState(
                 monthKey = month,
+                availableBalance = balance,
                 rows = categories.map { cat ->
                     BudgetRow(
                         category = cat,

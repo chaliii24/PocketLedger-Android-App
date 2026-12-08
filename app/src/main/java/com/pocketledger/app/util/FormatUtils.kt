@@ -6,13 +6,22 @@ import java.util.Locale
 object FormatUtils {
 
     private val pesoFormat: NumberFormat =
-        NumberFormat.getCurrencyInstance(Locale("en", "PH")).apply {
+        NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-PH")).apply {
             maximumFractionDigits = 2
             minimumFractionDigits = 2
         }
 
     /** Formats as Philippine Peso, e.g. ₱1,250.50 */
     fun peso(amount: Double): String = pesoFormat.format(amount)
+
+    private val pesoShortFormat: NumberFormat =
+        NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-PH")).apply {
+            maximumFractionDigits = 0
+            minimumFractionDigits = 0
+        }
+
+    /** Whole-peso money for tight bento labels, e.g. ₱2,000 */
+    fun pesoShort(amount: Double): String = pesoShortFormat.format(amount)
 
     /** Signed money for cash-flow lines, e.g. "+₱3,000.00" / "-₱250.50" */
     fun signedPeso(amount: Double, type: String): String {

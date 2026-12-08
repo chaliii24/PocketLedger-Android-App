@@ -5,22 +5,24 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.pocketledger.app.adapters.BudgetDisplayItem
-import com.pocketledger.app.adapters.BudgetProgressAdapter
 import com.pocketledger.app.adapters.QuickAddAdapter
 import com.pocketledger.app.adapters.QuickTemplate
 import com.pocketledger.app.adapters.TransactionAdapter
 import com.pocketledger.app.data.TYPE_EXPENSE
 import com.pocketledger.app.data.TYPE_INCOME
 import com.pocketledger.app.databinding.FragmentHomeBinding
+import com.pocketledger.app.ui.compose.BudgetCardModel
+import com.pocketledger.app.ui.theme.PocketLedgerTheme
 import com.pocketledger.app.ui.transaction.AddEditTransactionActivity
 import com.pocketledger.app.ui.transaction.AllTransactionsActivity
-import com.pocketledger.app.util.DateUtils
 import com.pocketledger.app.util.FormatUtils
 import com.pocketledger.app.util.Prefs
 import kotlinx.coroutines.flow.collectLatest
@@ -32,21 +34,15 @@ class HomeFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel: HomeViewModel by viewModels()
 
-    private val budgetAdapter = BudgetProgressAdapter { item ->
-        openAdd(
-            categoryId = item.category.id,
-            amount = null,
-            type = TYPE_EXPENSE
-        )
-    }
+    /** Bento grid contents; Compose observes this as snapshot state. */
+    private var bentoBudgets by mutableStateOf<List<BudgetCardModel>>(emptyList())
+
+    /** Wallet balance, used to block caps the user cannot fund. */
+    private var bentoBalance by mutableStateOf(0.0)
 
     private val transactionAdapter = TransactionAdapter(
-        onClick = { t ->
-            openEdit(t.id)
-        },
-        onLongClick = { t ->
-            openEdit(t.id)
-        }
+        onClick = { t -> openEdit(t.id) },
+        onLongClick = { t -> openEdit(t.id) }
     )
 
     override fun onCreateView(
@@ -59,15 +55,22 @@ class HomeFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding.budgetList.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = budgetAdapter
-            isNestedScrollingEnabled = false
-        }
         binding.transactionList.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = transactionAdapter
             isNestedScrollingEnabled = false
+        }
+
+        binding.budgetBento.setContent {
+            PocketLedgerTheme {
+                HomeBudgetsSection(
+                    cards = bentoBudgets,
+                    availableBalance = bentoBalance,
+                    onSaveCap = { categoryId, monthKey, limit ->
+                        viewModel.saveBudget(categoryId, monthKey, limit)
+                    }
+                )
+            }
         }
 
         setupQuickAdd()
@@ -87,21 +90,23 @@ class HomeFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.state.collectLatest { state ->
                 binding.balanceText.text = FormatUtils.peso(state.balance)
-                binding.netCashFlowText.text = "Net cash flow: " + FormatUtils.peso(state.netCashFlow)
+                binding.netCashFlowText.text =
+                    "Net cash flow: " + FormatUtils.peso(state.netCashFlow)
                 binding.incomeText.text = FormatUtils.peso(state.monthIncome)
                 binding.expenseText.text = FormatUtils.peso(state.monthExpense)
 
-                budgetAdapter.submitList(
-                    state.budgets.mapNotNull { bp ->
-                        bp.category?.let { cat ->
-                            BudgetDisplayItem(
-                                category = cat,
-                                budget = bp.budget,
-                                spent = bp.spent
-                            )
-                        }
-                    }
-                )
+                bentoBalance = state.balance
+                bentoBudgets = state.budgets.take(5).mapNotNull { bp ->
+                    val category = bp.category ?: return@mapNotNull null
+                    BudgetCardModel(
+                        categoryId = category.id,
+                        name = category.name,
+                        iconName = category.icon_name,
+                        spent = bp.spent,
+                        limit = bp.budget.monthly_limit,
+                        monthKey = bp.budget.month_year
+                    )
+                }
                 binding.noBudgets.visibility =
                     if (state.budgets.isEmpty()) View.VISIBLE else View.GONE
 
@@ -112,6 +117,12 @@ class HomeFragment : Fragment() {
                     if (state.recent.size > 5) View.VISIBLE else View.GONE
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The display name can be changed from Settings.
+        if (_binding != null) renderGreeting()
     }
 
     /** "Welcome!" + the name typed on first launch (falls back to the app name). */
@@ -167,14 +178,6 @@ class HomeFragment : Fragment() {
             }
             startActivity(intent)
         }
-    }
-
-    private fun openAdd(categoryId: Long?, amount: Double?, type: String) {
-        val intent = Intent(requireContext(), AddEditTransactionActivity::class.java)
-            .putExtra(AddEditTransactionActivity.EXTRA_TYPE, type)
-        categoryId?.let { intent.putExtra(AddEditTransactionActivity.EXTRA_CATEGORY_ID, it) }
-        amount?.let { intent.putExtra(AddEditTransactionActivity.EXTRA_AMOUNT, it) }
-        startActivity(intent)
     }
 
     private fun openEdit(id: Long) {

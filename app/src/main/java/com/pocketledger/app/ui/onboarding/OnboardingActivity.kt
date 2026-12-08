@@ -3,7 +3,7 @@ package com.pocketledger.app.ui.onboarding
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import com.pocketledger.app.databinding.ActivityOnboardingBinding
@@ -36,8 +36,8 @@ class OnboardingActivity : AppCompatActivity() {
 
         // Open the keyboard straight away — the field is the whole point here.
         binding.nameInput.requestFocus()
-        ViewCompat.getWindowInsetsController(binding.root)
-            ?.show(WindowInsetsCompat.Type.ime())
+        WindowCompat.getInsetsController(window, binding.root)
+            .show(WindowInsetsCompat.Type.ime())
     }
 
     private fun saveAndContinue() {

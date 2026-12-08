@@ -17,3 +17,6 @@ captures/
 
 # Misc
 .DS_Store
+
+# Chat attachments (not project assets)
+.cloud-attachments/

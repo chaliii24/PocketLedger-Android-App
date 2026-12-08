@@ -228,13 +228,12 @@
             android:fontFamily="@font/manrope_regular"
             android:visibility="gone" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/budgetList"
+        <!-- Bento grid rendered with Material 3 Compose (non-scrollable) -->
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/budgetBento"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:nestedScrollingEnabled="false"
-            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+            android:layout_marginTop="10dp" />
 
         <!-- Recent -->
         <LinearLayout

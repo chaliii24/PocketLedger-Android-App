@@ -140,6 +140,13 @@ interface TransactionDao {
     fun getExpenseTotalsByCategory(startIso: String, endIso: String): Flow<List<CategoryTotal>>
 
     @Query(
+        """SELECT category_id, COUNT(*) AS count FROM transactions
+           WHERE type = 'EXPENSE' AND date >= :startIso AND date < :endIso
+           GROUP BY category_id"""
+    )
+    fun getExpenseCountsByCategory(startIso: String, endIso: String): Flow<List<CategoryCount>>
+
+    @Query(
         """SELECT substr(date, 1, 7) AS month, COALESCE(SUM(amount), 0) AS total
            FROM transactions WHERE type = 'EXPENSE' AND date >= :startIso
            GROUP BY month ORDER BY month ASC"""

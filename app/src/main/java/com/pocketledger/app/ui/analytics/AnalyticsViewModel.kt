@@ -7,10 +7,14 @@ import com.pocketledger.app.data.AppDatabase
 import com.pocketledger.app.data.CategoryTotal
 import com.pocketledger.app.data.DayTotal
 import com.pocketledger.app.data.MonthTotal
+import com.pocketledger.app.data.TYPE_INCOME
 import com.pocketledger.app.util.DateUtils
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -26,17 +30,27 @@ data class WeekTotal(
 data class AnalyticsUiState(
     val monthKey: String = DateUtils.currentMonthKey(),
     val categoryTotals: List<CategoryTotal> = emptyList(),
+    val transactionCounts: Map<Long, Int> = emptyMap(),
     val monthlyTotals: List<MonthTotal> = emptyList(),
     val weeklyTotals: List<WeekTotal> = emptyList(),
-    val totalExpense: Double = 0.0
+    val totalExpense: Double = 0.0,
+    val totalIncome: Double = 0.0
+) {
+    val netCashFlow: Double get() = totalIncome - totalExpense
+}
+
+private data class MonthAnalytics(
+    val monthKey: String,
+    val categoryTotals: List<CategoryTotal>,
+    val counts: Map<Long, Int>,
+    val income: Double
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AnalyticsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val db = AppDatabase.getInstance(app)
-    private val monthKey = DateUtils.currentMonthKey()
-    private val startIso = DateUtils.monthStartIso(monthKey)
-    private val endIso = DateUtils.monthEndIso(monthKey)
+    private val monthFlow = MutableStateFlow(DateUtils.currentMonthKey())
 
     /** Six months of expense history, oldest first (for the bar chart). */
     private val historyStartIso =
@@ -46,19 +60,44 @@ class AnalyticsViewModel(app: Application) : AndroidViewModel(app) {
     private val weekStarts: List<Long> = lastWeekStarts(WEEKS_SHOWN)
     private val weeklyStartIso = DateUtils.toIso(Date(weekStarts.first()))
 
-    val state: StateFlow<AnalyticsUiState> = combine(
-        db.transactionDao().getExpenseTotalsByCategory(startIso, endIso),
+    /** Month-independent history used by the Cash Flow bars. */
+    private val history = combine(
         db.transactionDao().getMonthlyExpenseTotals(historyStartIso),
         db.transactionDao().getDailyExpenseTotals(weeklyStartIso)
-    ) { byCategory, byMonth, byDay ->
+    ) { byMonth, byDay -> byMonth to bucketByWeek(byDay) }
+
+    private val monthData = monthFlow.flatMapLatest { month ->
+        val start = DateUtils.monthStartIso(month)
+        val end = DateUtils.monthEndIso(month)
+        combine(
+            db.transactionDao().getExpenseTotalsByCategory(start, end),
+            db.transactionDao().getExpenseCountsByCategory(start, end),
+            db.transactionDao().getSumBetween(TYPE_INCOME, start, end)
+        ) { byCategory, counts, income ->
+            MonthAnalytics(
+                monthKey = month,
+                categoryTotals = byCategory,
+                counts = counts.associate { it.category_id to it.count },
+                income = income
+            )
+        }
+    }
+
+    val state: StateFlow<AnalyticsUiState> = combine(monthData, history) { month, past ->
         AnalyticsUiState(
-            monthKey = monthKey,
-            categoryTotals = byCategory,
-            monthlyTotals = byMonth,
-            weeklyTotals = bucketByWeek(byDay),
-            totalExpense = byCategory.sumOf { it.total }
+            monthKey = month.monthKey,
+            categoryTotals = month.categoryTotals,
+            transactionCounts = month.counts,
+            monthlyTotals = past.first,
+            weeklyTotals = past.second,
+            totalExpense = month.categoryTotals.sumOf { it.total },
+            totalIncome = month.income
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AnalyticsUiState())
+
+    fun setMonth(monthKey: String) {
+        monthFlow.value = monthKey
+    }
 
     /** Monday 00:00 of the week containing [millis]. */
     private fun startOfWeek(millis: Long): Long {

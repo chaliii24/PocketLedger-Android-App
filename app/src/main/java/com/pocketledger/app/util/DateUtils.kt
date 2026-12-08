@@ -95,4 +95,14 @@ object DateUtils {
 
     /** A safe file-name fragment for the given month, e.g. "2026-12". */
     fun fileStamp(): String = monthKeyFormat.format(Date())
+
+    /** Moves a "yyyy-MM" key by [delta] months (negative moves backwards). */
+    fun shiftMonth(monthKey: String, delta: Int): String {
+        val parts = monthKey.split("-")
+        val cal = Calendar.getInstance()
+        cal.clear()
+        cal.set(parts[0].toInt(), parts[1].toInt() - 1, 1)
+        cal.add(Calendar.MONTH, delta)
+        return monthKeyFormat.format(cal.time)
+    }
 }

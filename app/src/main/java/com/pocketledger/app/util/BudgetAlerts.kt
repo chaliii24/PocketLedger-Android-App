@@ -31,7 +31,7 @@ object BudgetAlerts {
     private const val LEVEL_OVER = 2
 
     private val money: NumberFormat =
-        NumberFormat.getCurrencyInstance(Locale("en", "PH")).apply {
+        NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-PH")).apply {
             maximumFractionDigits = 2
             minimumFractionDigits = 2
         }

@@ -77,6 +77,12 @@ data class CategoryTotal(
     val total: Double
 )
 
+/** Number of expense transactions recorded per category in a month. */
+data class CategoryCount(
+    val category_id: Long,
+    val count: Int
+)
+
 data class MonthTotal(
     val month: String,
     val total: Double

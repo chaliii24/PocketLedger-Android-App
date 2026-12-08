@@ -96,20 +96,18 @@ fun EditMonthlyCapSheet(
     val maxCap = BudgetRules.maxCapFor(monthlyIncome, totalCapsThisMonth, target.limit)
     val exceedsBalance = capValue > 0.0 && capValue > maxCap
     val incomeText = FormatUtils.peso(monthlyIncome.coerceAtLeast(0.0))
-    // Every cap the month already holds, this category's saved one included, so
-    // the message states where the budgets stand before the edit; the total the
-    // edit would produce counts the other categories plus the typed amount,
-    // because the typed amount replaces this category's saved cap rather than
-    // stacking on top of it.
-    val currentTotalAllCategories = totalCapsThisMonth.coerceAtLeast(0.0)
+    // What every cap adds up to once this category takes the typed amount: the
+    // other categories' saved caps plus the input, because the input replaces
+    // this category's saved cap rather than stacking on top of it. That sum can
+    // only exceed the income when the block message below is shown, so the
+    // "exceeding" wording is always true.
     val newCombinedTotal = otherCaps + capValue
     val blockReason = if (!exceedsBalance) {
         null
     } else {
-        "Your current budgets already total ${FormatUtils.peso(currentTotalAllCategories)} " +
-            "of your $incomeText monthly income. Setting ${target.name} to " +
-            "${FormatUtils.peso(capValue)} brings the total to " +
-            "${FormatUtils.peso(newCombinedTotal)} (max ${FormatUtils.peso(maxCap)})."
+        "Total budgets would reach ${FormatUtils.peso(newCombinedTotal)} " +
+            "(exceeding your $incomeText income). " +
+            "Max for ${target.name}: ${FormatUtils.peso(maxCap)}."
     }
     val livePercent = if (capValue > 0.0) ((target.spent / capValue) * 100.0).toFloat() else 0f
     val tone = thresholdTone(livePercent)
@@ -318,7 +316,7 @@ fun EditMonthlyCapSheet(
                             text = blockReason,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
-                            maxLines = 6
+                            maxLines = 4
                         )
                     }
                 }
